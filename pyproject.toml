@@ -1,0 +1,88 @@
+[tool.poetry]
+name = "fastbrn"
+version = "0.1.2"
+description = "Fast CLI tool for saving and retrieving knowledge snippets"
+authors = ["Developer"]
+readme = "README.md"
+license = "MIT"
+packages = [{ include = "fastbrn", from = "src" }]
+
+[tool.poetry.scripts]
+fastbrn = "fastbrn.cli:main"
+
+[tool.poetry.dependencies]
+python = "^3.9"
+click = "^8.1.0"
+sentence-transformers = "^3.0.0"
+chromadb = "^0.5.0"
+numpy = "^1.26.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0.0"
+pytest-cov = "^4.1.0"
+ruff = "^0.8.0"
+mypy = "^1.8.0"
+pre-commit = "^3.6.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+target-version = "py39"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # Pyflakes
+    "I",      # isort
+    "B",      # flake8-bugbear
+    "C4",     # flake8-comprehensions
+    "UP",     # pyupgrade
+    "ARG",    # flake8-unused-arguments
+    "SIM",    # flake8-simplify
+]
+ignore = [
+    "E501",   # line too long (handled by formatter)
+    "B008",   # do not perform function calls in argument defaults
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["fastbrn"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ARG002"]  # pytest fixtures are passed for side effects
+
+[tool.mypy]
+python_version = "3.9"
+warn_return_any = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+strict = true
+plugins = []
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+
+[[tool.mypy.overrides]]
+module = ["sentence_transformers.*", "chromadb.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --cov=fastbrn --cov-report=term-missing"
+
+[tool.coverage.run]
+source = ["src/fastbrn"]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]
