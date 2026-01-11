@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "fastbrn"
-version = "0.1.2"
+version = "0.1.3"
 description = "Fast CLI tool for saving and retrieving knowledge snippets"
 authors = ["lukakap"]
 readme = "README.md"
