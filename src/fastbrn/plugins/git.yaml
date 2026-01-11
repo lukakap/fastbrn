@@ -1,0 +1,190 @@
+name: git
+description: Common Git commands
+tags:
+  - git
+  - vcs
+
+commands:
+  - description: "Show working tree status"
+    command: "git status"
+    tags: [status]
+
+  - description: "Show short status"
+    command: "git status -s"
+    tags: [status]
+
+  - description: "Show commit history"
+    command: "git log"
+    tags: [history]
+
+  - description: "Show commit history one line per commit"
+    command: "git log --oneline"
+    tags: [history]
+
+  - description: "Show commit history with graph"
+    command: "git log --oneline --graph --all"
+    tags: [history, branches]
+
+  - description: "Show changes in working directory"
+    command: "git diff"
+    tags: [diff]
+
+  - description: "Show staged changes"
+    command: "git diff --staged"
+    tags: [diff]
+
+  - description: "Stage all changes"
+    command: "git add ."
+    tags: [staging]
+
+  - description: "Stage specific file"
+    command: "git add <file>"
+    tags: [staging]
+
+  - description: "Interactive staging"
+    command: "git add -p"
+    tags: [staging]
+
+  - description: "Commit with message"
+    command: "git commit -m \"<message>\""
+    tags: [commit]
+
+  - description: "Amend last commit"
+    command: "git commit --amend"
+    tags: [commit]
+
+  - description: "Commit all tracked changes"
+    command: "git commit -am \"<message>\""
+    tags: [commit]
+
+  - description: "Create new branch"
+    command: "git branch <branch-name>"
+    tags: [branches]
+
+  - description: "Switch to branch"
+    command: "git checkout <branch>"
+    tags: [branches]
+
+  - description: "Create and switch to new branch"
+    command: "git checkout -b <branch-name>"
+    tags: [branches]
+
+  - description: "List all branches"
+    command: "git branch -a"
+    tags: [branches]
+
+  - description: "Delete local branch"
+    command: "git branch -d <branch>"
+    tags: [branches, cleanup]
+
+  - description: "Force delete local branch"
+    command: "git branch -D <branch>"
+    tags: [branches, cleanup]
+
+  - description: "Merge branch into current"
+    command: "git merge <branch>"
+    tags: [merge]
+
+  - description: "Rebase current branch"
+    command: "git rebase <branch>"
+    tags: [rebase]
+
+  - description: "Interactive rebase last N commits"
+    command: "git rebase -i HEAD~<n>"
+    tags: [rebase]
+
+  - description: "Abort rebase"
+    command: "git rebase --abort"
+    tags: [rebase]
+
+  - description: "Continue rebase after resolving conflicts"
+    command: "git rebase --continue"
+    tags: [rebase]
+
+  - description: "Push to remote"
+    command: "git push"
+    tags: [remote]
+
+  - description: "Push and set upstream"
+    command: "git push -u origin <branch>"
+    tags: [remote]
+
+  - description: "Pull from remote"
+    command: "git pull"
+    tags: [remote]
+
+  - description: "Fetch from remote"
+    command: "git fetch"
+    tags: [remote]
+
+  - description: "Fetch and prune deleted branches"
+    command: "git fetch --prune"
+    tags: [remote, cleanup]
+
+  - description: "Show remote URLs"
+    command: "git remote -v"
+    tags: [remote]
+
+  - description: "Stash changes"
+    command: "git stash"
+    tags: [stash]
+
+  - description: "Stash with message"
+    command: "git stash push -m \"<message>\""
+    tags: [stash]
+
+  - description: "List stashes"
+    command: "git stash list"
+    tags: [stash]
+
+  - description: "Apply last stash"
+    command: "git stash pop"
+    tags: [stash]
+
+  - description: "Discard changes in file"
+    command: "git checkout -- <file>"
+    tags: [undo]
+
+  - description: "Unstage file"
+    command: "git reset HEAD <file>"
+    tags: [undo, staging]
+
+  - description: "Reset to previous commit (keep changes)"
+    command: "git reset --soft HEAD~1"
+    tags: [undo]
+
+  - description: "Reset to previous commit (discard changes)"
+    command: "git reset --hard HEAD~1"
+    tags: [undo]
+
+  - description: "Show who changed each line"
+    command: "git blame <file>"
+    tags: [history, debug]
+
+  - description: "Search commits by message"
+    command: "git log --grep=\"<pattern>\""
+    tags: [search, history]
+
+  - description: "Search commits by content change"
+    command: "git log -S \"<string>\""
+    tags: [search, history]
+
+  - description: "Cherry-pick a commit"
+    command: "git cherry-pick <commit-hash>"
+    tags: [cherry-pick]
+
+  - description: "Create a tag"
+    command: "git tag <tag-name>"
+    tags: [tags]
+
+  - description: "List tags"
+    command: "git tag -l"
+    tags: [tags]
+
+  - description: "Clone a repository"
+    command: "git clone <url>"
+    tags: [clone]
+
+  - description: "Shallow clone with depth"
+    command: "git clone --depth 1 <url>"
+    tags: [clone]

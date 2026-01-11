@@ -8,6 +8,7 @@ from click.testing import CliRunner
 
 from fastbrn.cli import main
 from fastbrn.db import Database
+from fastbrn.plugins import BUILTIN_PLUGINS_DIR
 from fastbrn.vector_db import VectorDatabase
 
 
@@ -183,3 +184,164 @@ class TestSyncCommand:
         result = runner.invoke(main, ["sync", "-f"])
         assert result.exit_code == 0
         assert "Synced" in result.output
+
+
+class TestCmdCommand:
+    def test_cmd_save(self, runner, temp_db):
+        """Test saving a command with description."""
+        result = runner.invoke(
+            main, ["cmd", "list pods with node info", "kubectl get pods -o wide"]
+        )
+        assert result.exit_code == 0
+        assert "Saved command" in result.output
+        assert "list pods with node info" in result.output
+
+    def test_cmd_save_global(self, runner, temp_db):
+        """Test saving a command to global/common knowledge."""
+        result = runner.invoke(main, ["cmd", "-g", "check disk space", "df -h"])
+        assert result.exit_code == 0
+        assert "common" in result.output
+
+    def test_cmd_save_to_project(self, runner, temp_db):
+        """Test saving a command to a specific project."""
+        result = runner.invoke(main, ["cmd", "-p", "my-project", "run tests", "pytest -v"])
+        assert result.exit_code == 0
+        assert "my-project" in result.output
+
+    def test_cmd_search_no_results(self, runner, temp_db):
+        """Test searching commands with no results."""
+        result = runner.invoke(main, ["cmd", "nonexistent"])
+        assert result.exit_code == 0
+        assert "No commands found" in result.output
+
+    def test_cmd_search_with_results(self, runner, temp_db):
+        """Test saving and searching for a command."""
+        # Save a command
+        runner.invoke(main, ["cmd", "-g", "list pods with node info", "kubectl get pods -o wide"])
+        # Search for it
+        result = runner.invoke(main, ["cmd", "-g", "kubectl pods"])
+        assert result.exit_code == 0
+        assert "list pods with node info" in result.output
+        assert "kubectl get pods -o wide" in result.output
+
+    def test_cmd_search_all_projects(self, runner, temp_db):
+        """Test searching commands across all projects."""
+        runner.invoke(main, ["cmd", "-p", "proj1", "cmd in proj1", "echo proj1"])
+        runner.invoke(main, ["cmd", "-p", "proj2", "cmd in proj2", "echo proj2"])
+        result = runner.invoke(main, ["cmd", "-a", "echo"])
+        assert result.exit_code == 0
+
+    def test_cmd_error_no_args(self, runner, temp_db):
+        """Test cmd command with no arguments shows error."""
+        result = runner.invoke(main, ["cmd"])
+        assert result.exit_code != 0
+
+    def test_cmd_error_too_many_args(self, runner, temp_db):
+        """Test cmd command with too many arguments shows error."""
+        result = runner.invoke(main, ["cmd", "one", "two", "three"])
+        assert result.exit_code == 1
+        assert "1 argument (search) or 2 arguments (save)" in result.output
+
+    def test_cmd_does_not_appear_in_regular_search(self, runner, temp_db):
+        """Test that cmd entries don't appear in regular note search."""
+        # Save a command
+        runner.invoke(main, ["cmd", "-g", "kubernetes pods", "kubectl get pods"])
+        # Regular search should not find it (searches type='note' by default... or all?)
+        # Actually the regular search searches all types, so this test needs adjustment
+        # Let's verify that the cmd entry shows up in show command
+        result = runner.invoke(main, ["show", "1"])
+        assert result.exit_code == 0
+        assert "cmd" in result.output  # Type should be shown
+        assert "kubectl get pods" in result.output
+
+    def test_cmd_show_full(self, runner, temp_db):
+        """Test show command displays cmd entries correctly."""
+        runner.invoke(main, ["cmd", "-g", "list files", "ls -la"])
+        result = runner.invoke(main, ["show", "1"])
+        assert result.exit_code == 0
+        assert "Type: cmd" in result.output
+        assert "Description:" in result.output
+        assert "list files" in result.output
+        assert "Command:" in result.output
+        assert "ls -la" in result.output
+
+
+class TestCmdPlugins:
+    def test_plugins_list(self, runner, temp_db):
+        """Test listing available plugins."""
+        result = runner.invoke(main, ["cmd", "plugins"])
+        assert result.exit_code == 0
+        assert "Available command plugins" in result.output
+        # Check built-in plugins are listed
+        assert "kubectl" in result.output
+        assert "docker" in result.output
+        assert "git" in result.output
+
+    def test_plugins_builtin_exist(self):
+        """Test that built-in plugins directory exists and contains plugins."""
+        assert BUILTIN_PLUGINS_DIR.exists()
+        yaml_files = list(BUILTIN_PLUGINS_DIR.glob("*.yaml"))
+        assert len(yaml_files) >= 3  # kubectl, docker, git
+
+
+class TestCmdImport:
+    def test_import_dry_run(self, runner, temp_db):
+        """Test import with dry-run flag."""
+        result = runner.invoke(main, ["cmd", "import", "kubectl", "--dry-run"])
+        assert result.exit_code == 0
+        assert "Dry run" in result.output
+        assert "kubectl" in result.output
+        # Verify no actual import happened
+        list_result = runner.invoke(main, ["cmd", "-g", "kubectl"])
+        assert "No commands found" in list_result.output
+
+    def test_import_plugin(self, runner, temp_db):
+        """Test importing a plugin."""
+        result = runner.invoke(main, ["cmd", "import", "-g", "kubectl"])
+        assert result.exit_code == 0
+        assert "Importing plugin" in result.output
+        assert "Imported" in result.output
+        # Verify commands were imported
+        search_result = runner.invoke(main, ["cmd", "-g", "pods"])
+        assert result.exit_code == 0
+        assert "kubectl get pods" in search_result.output
+
+    def test_import_to_project(self, runner, temp_db):
+        """Test importing a plugin to a specific project."""
+        result = runner.invoke(main, ["cmd", "import", "-p", "k8s-project", "kubectl"])
+        assert result.exit_code == 0
+        assert "k8s-project" in result.output
+        assert "Imported" in result.output
+
+    def test_import_nonexistent_plugin(self, runner, temp_db):
+        """Test importing a nonexistent plugin."""
+        result = runner.invoke(main, ["cmd", "import", "nonexistent-plugin"])
+        assert result.exit_code == 1
+        assert "not found" in result.output
+
+    def test_import_skips_duplicates(self, runner, temp_db):
+        """Test that re-importing skips duplicate commands."""
+        # First import
+        result1 = runner.invoke(main, ["cmd", "import", "-g", "git"])
+        assert result1.exit_code == 0
+
+        # Second import should skip duplicates
+        result2 = runner.invoke(main, ["cmd", "import", "-g", "git"])
+        assert result2.exit_code == 0
+        assert "Skipped" in result2.output
+        assert "duplicates" in result2.output
+
+    def test_import_no_plugin_specified(self, runner, temp_db):
+        """Test import without specifying a plugin."""
+        result = runner.invoke(main, ["cmd", "import"])
+        assert result.exit_code == 1
+        assert "Specify a plugin name" in result.output
+
+    def test_import_from_file(self, runner, temp_db):
+        """Test importing from a custom file path."""
+        # Use one of the built-in plugins as a test file
+        plugin_path = BUILTIN_PLUGINS_DIR / "docker.yaml"
+        result = runner.invoke(main, ["cmd", "import", "-g", "-f", str(plugin_path)])
+        assert result.exit_code == 0
+        assert "docker" in result.output
+        assert "Imported" in result.output

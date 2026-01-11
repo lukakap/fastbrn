@@ -2,10 +2,11 @@
 
 from datetime import datetime
 from pathlib import Path
+from typing import Optional
 
 import click
 
-from fastbrn.models import Entry
+from fastbrn.models import Entry, SearchResult
 
 # Constants
 COMMON_PROJECT = "common"
@@ -97,6 +98,7 @@ def format_entry_full(entry: Entry) -> str:
         f"ID: {entry.id}",
         f"Project: {format_project_name(entry.project)}",
         f"Created: {entry.created_at.strftime('%Y-%m-%d %H:%M:%S')}",
+        f"Type: {entry.type}",
     ]
 
     if entry.source:
@@ -105,9 +107,94 @@ def format_entry_full(entry: Entry) -> str:
         lines.append(f"Tags: {click.style(entry.tags, fg='yellow')}")
 
     lines.append("")
-    lines.append("Content:")
-    lines.append("---")
-    lines.append(entry.content)
-    lines.append("---")
+    if entry.type == "cmd" and entry.artifact:
+        lines.append("Description:")
+        lines.append("---")
+        lines.append(entry.content)
+        lines.append("---")
+        lines.append("")
+        lines.append("Command:")
+        lines.append("---")
+        lines.append(click.style(entry.artifact, fg="cyan", bold=True))
+        lines.append("---")
+    else:
+        lines.append("Content:")
+        lines.append("---")
+        lines.append(entry.content)
+        lines.append("---")
 
+    return "\n".join(lines)
+
+
+def format_cmd_entry(entry: Entry) -> str:
+    """Format a cmd entry for search results display.
+
+    Output format:
+    [42] list pods with node info
+       $ kubectl get pods -o wide
+    """
+    lines = []
+
+    # Header line: [id] description
+    id_str = click.style(f"[{entry.id}]", fg="blue")
+    lines.append(f"{id_str} {entry.content}")
+
+    # Command (indented with $ prompt, green for visibility)
+    if entry.artifact:
+        prompt = click.style("$", dim=True)
+        cmd_str = click.style(entry.artifact, fg="green")
+        lines.append(f"   {prompt} {cmd_str}")
+
+    lines.append("")
+    return "\n".join(lines)
+
+
+def format_score_bar(score: Optional[float], label: str, color: str) -> str:
+    """Format a score as a mini progress bar."""
+    if score is None:
+        return click.style(f"{label}: ---", dim=True)
+
+    # Score is 0-1, show as percentage
+    pct = int(score * 100)
+    bar_width = 10
+    filled = int(score * bar_width)
+    bar = "█" * filled + "░" * (bar_width - filled)
+    return click.style(f"{label}:", dim=True) + click.style(f" {bar} {pct:3d}%", fg=color)
+
+
+def format_cmd_result(result: SearchResult) -> str:
+    """Format a cmd SearchResult with scores for display.
+
+    Output format:
+    [42] list pods with node info
+       $ kubectl get pods -o wide
+       FTS: ████░░░░░░  40%  Sem: ████████░░  85%  RRF: ██████░░░░  62%
+    """
+    entry = result.entry
+    lines = []
+
+    # Header line: [id] description
+    id_str = click.style(f"[{entry.id}]", fg="blue")
+    lines.append(f"{id_str} {entry.content}")
+
+    # Command (indented with $ prompt, green for visibility)
+    if entry.artifact:
+        prompt = click.style("$", dim=True)
+        cmd_str = click.style(entry.artifact, fg="green")
+        lines.append(f"   {prompt} {cmd_str}")
+
+    # Scores line
+    score_parts = []
+    score_parts.append(format_score_bar(result.fts_score, "FTS", "yellow"))
+    score_parts.append(format_score_bar(result.semantic_score, "Sem", "magenta"))
+
+    # Normalize RRF score for display (it's typically small, ~0.03)
+    # Max theoretical RRF score with k=60 is 1/61 + 1/61 = 0.0328
+    rrf_normalized = None
+    if result.rrf_score is not None:
+        rrf_normalized = min(result.rrf_score / 0.033, 1.0)
+    score_parts.append(format_score_bar(rrf_normalized, "RRF", "cyan"))
+
+    lines.append("   " + "  ".join(score_parts))
+    lines.append("")
     return "\n".join(lines)

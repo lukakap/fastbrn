@@ -1,0 +1,122 @@
+name: docker
+description: Common Docker commands
+tags:
+  - docker
+  - containers
+
+commands:
+  - description: "List running containers"
+    command: "docker ps"
+    tags: [containers]
+
+  - description: "List all containers including stopped"
+    command: "docker ps -a"
+    tags: [containers]
+
+  - description: "List images"
+    command: "docker images"
+    tags: [images]
+
+  - description: "Pull an image"
+    command: "docker pull <image>"
+    tags: [images]
+
+  - description: "Build image from Dockerfile"
+    command: "docker build -t <name>:<tag> ."
+    tags: [images, build]
+
+  - description: "Run container interactively"
+    command: "docker run -it <image> bash"
+    tags: [containers, run]
+
+  - description: "Run container in background"
+    command: "docker run -d <image>"
+    tags: [containers, run]
+
+  - description: "Run container with port mapping"
+    command: "docker run -p <host-port>:<container-port> <image>"
+    tags: [containers, run, networking]
+
+  - description: "Run container with volume mount"
+    command: "docker run -v <host-path>:<container-path> <image>"
+    tags: [containers, run, volumes]
+
+  - description: "Stop a container"
+    command: "docker stop <container>"
+    tags: [containers]
+
+  - description: "Start a stopped container"
+    command: "docker start <container>"
+    tags: [containers]
+
+  - description: "Remove a container"
+    command: "docker rm <container>"
+    tags: [containers, cleanup]
+
+  - description: "Remove an image"
+    command: "docker rmi <image>"
+    tags: [images, cleanup]
+
+  - description: "Exec into running container"
+    command: "docker exec -it <container> bash"
+    tags: [containers, exec]
+
+  - description: "View container logs"
+    command: "docker logs <container>"
+    tags: [containers, logs]
+
+  - description: "Follow container logs"
+    command: "docker logs -f <container>"
+    tags: [containers, logs]
+
+  - description: "Inspect container details"
+    command: "docker inspect <container>"
+    tags: [containers, debug]
+
+  - description: "Show container resource usage"
+    command: "docker stats"
+    tags: [containers, monitoring]
+
+  - description: "Prune unused containers"
+    command: "docker container prune"
+    tags: [cleanup]
+
+  - description: "Prune unused images"
+    command: "docker image prune"
+    tags: [cleanup]
+
+  - description: "Prune everything unused"
+    command: "docker system prune -a"
+    tags: [cleanup]
+
+  - description: "Show disk usage"
+    command: "docker system df"
+    tags: [monitoring]
+
+  - description: "Copy file from container"
+    command: "docker cp <container>:<path> <local-path>"
+    tags: [containers, files]
+
+  - description: "Copy file to container"
+    command: "docker cp <local-path> <container>:<path>"
+    tags: [containers, files]
+
+  - description: "List networks"
+    command: "docker network ls"
+    tags: [networking]
+
+  - description: "List volumes"
+    command: "docker volume ls"
+    tags: [volumes]
+
+  - description: "Tag an image"
+    command: "docker tag <source-image> <target-image>"
+    tags: [images]
+
+  - description: "Push image to registry"
+    command: "docker push <image>"
+    tags: [images, registry]
+
+  - description: "Login to registry"
+    command: "docker login"
+    tags: [registry]

@@ -1,8 +1,12 @@
 """Vector database operations using ChromaDB for semantic search."""
 
 import contextlib
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
+
+# Disable ChromaDB telemetry before import to suppress noisy error messages
+os.environ.setdefault("ANONYMIZED_TELEMETRY", "false")
 
 from fastbrn.embeddings import generate_embedding, generate_embeddings
 
@@ -53,6 +57,8 @@ class VectorDatabase:
         content: str,
         project: str,
         tags: Optional[str] = None,
+        entry_type: str = "note",
+        artifact: Optional[str] = None,
     ) -> None:
         """Add an entry to the vector database.
 
@@ -61,29 +67,37 @@ class VectorDatabase:
             content: The text content to embed
             project: Project name for metadata filtering
             tags: Optional tags for metadata
+            entry_type: Entry type ('note' or 'cmd')
+            artifact: For cmd entries, the exact command
         """
         collection = self._get_collection()
-        embedding = generate_embedding(content)
 
-        metadata: dict[str, str] = {"project": project}
+        # For cmd entries, combine description and artifact for better semantic matching
+        embed_text = content
+        if entry_type == "cmd" and artifact:
+            embed_text = f"{content}\n{artifact}"
+
+        embedding = generate_embedding(embed_text)
+
+        metadata: dict[str, str] = {"project": project, "type": entry_type}
         if tags:
             metadata["tags"] = tags
 
         collection.add(
             ids=[str(entry_id)],
             embeddings=[embedding],
-            documents=[content],
+            documents=[embed_text],
             metadatas=[metadata],
         )
 
     def add_entries_batch(
         self,
-        entries: list[tuple[int, str, str, Optional[str]]],
+        entries: list[tuple[int, str, str, Optional[str], str, Optional[str]]],
     ) -> None:
         """Add multiple entries in batch for efficiency.
 
         Args:
-            entries: List of (entry_id, content, project, tags) tuples
+            entries: List of (entry_id, content, project, tags, type, artifact) tuples
         """
         if not entries:
             return
@@ -91,8 +105,24 @@ class VectorDatabase:
         collection = self._get_collection()
 
         ids = [str(e[0]) for e in entries]
-        contents = [e[1] for e in entries]
-        metadatas = [{"project": e[2], **({"tags": e[3]} if e[3] else {})} for e in entries]
+        # For cmd entries, combine content and artifact for embedding
+        contents = []
+        for e in entries:
+            content = e[1]
+            entry_type = e[4] if len(e) > 4 else "note"
+            artifact = e[5] if len(e) > 5 else None
+            if entry_type == "cmd" and artifact:
+                content = f"{content}\n{artifact}"
+            contents.append(content)
+
+        metadatas = [
+            {
+                "project": e[2],
+                "type": e[4] if len(e) > 4 else "note",
+                **({"tags": e[3]} if e[3] else {}),
+            }
+            for e in entries
+        ]
 
         embeddings = generate_embeddings(contents)
 
@@ -132,6 +162,7 @@ class VectorDatabase:
         include_common: bool = True,
         search_all: bool = False,
         limit: int = 10,
+        entry_type: Optional[str] = None,
     ) -> list[tuple[int, float]]:
         """Search for similar entries using vector similarity.
 
@@ -141,6 +172,7 @@ class VectorDatabase:
             include_common: Include common entries in results
             search_all: Search all projects
             limit: Maximum number of results
+            entry_type: Filter by entry type ('note', 'cmd', or None for all)
 
         Returns:
             List of (entry_id, similarity_score) tuples, sorted by similarity
@@ -148,15 +180,25 @@ class VectorDatabase:
         collection = self._get_collection()
         query_embedding = generate_embedding(query)
 
-        # Build where filter for project filtering
-        where_filter: Optional[dict] = None  # type: ignore[type-arg]
+        # Build where filter for project and type filtering
+        conditions: list[dict] = []  # type: ignore[type-arg]
+
         if not search_all:
             if include_common and project and project != "common":
-                where_filter = {"$or": [{"project": project}, {"project": "common"}]}
+                conditions.append({"$or": [{"project": project}, {"project": "common"}]})
             elif project:
-                where_filter = {"project": project}
+                conditions.append({"project": project})
             else:
-                where_filter = {"project": "common"}
+                conditions.append({"project": "common"})
+
+        if entry_type:
+            conditions.append({"type": entry_type})
+
+        where_filter: Optional[dict] = None  # type: ignore[type-arg]
+        if len(conditions) == 1:
+            where_filter = conditions[0]
+        elif len(conditions) > 1:
+            where_filter = {"$and": conditions}
 
         results = collection.query(
             query_embeddings=[query_embedding],

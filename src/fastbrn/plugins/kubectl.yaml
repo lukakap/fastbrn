@@ -1,0 +1,123 @@
+name: kubectl
+description: Common Kubernetes kubectl commands
+tags:
+  - kubernetes
+  - kubectl
+  - k8s
+
+commands:
+  - description: "List all pods in current namespace"
+    command: "kubectl get pods"
+    tags: [pods]
+
+  - description: "List pods with node info and IPs"
+    command: "kubectl get pods -o wide"
+    tags: [pods, nodes]
+
+  - description: "List pods in all namespaces"
+    command: "kubectl get pods -A"
+    tags: [pods]
+
+  - description: "Watch pods in real-time"
+    command: "kubectl get pods -w"
+    tags: [pods, watch]
+
+  - description: "Get pod logs"
+    command: "kubectl logs <pod-name>"
+    tags: [pods, logs]
+
+  - description: "Follow pod logs in real-time"
+    command: "kubectl logs -f <pod-name>"
+    tags: [pods, logs]
+
+  - description: "Get logs from previous container instance"
+    command: "kubectl logs <pod-name> --previous"
+    tags: [pods, logs]
+
+  - description: "Exec into a pod with bash"
+    command: "kubectl exec -it <pod-name> -- bash"
+    tags: [pods, exec]
+
+  - description: "Exec into a pod with sh"
+    command: "kubectl exec -it <pod-name> -- sh"
+    tags: [pods, exec]
+
+  - description: "List all deployments"
+    command: "kubectl get deployments"
+    tags: [deployments]
+
+  - description: "List all services"
+    command: "kubectl get services"
+    tags: [services]
+
+  - description: "List all namespaces"
+    command: "kubectl get namespaces"
+    tags: [namespaces]
+
+  - description: "Describe a pod in detail"
+    command: "kubectl describe pod <pod-name>"
+    tags: [pods, debug]
+
+  - description: "Get events sorted by time"
+    command: "kubectl get events --sort-by='.lastTimestamp'"
+    tags: [events, debug]
+
+  - description: "Delete a pod"
+    command: "kubectl delete pod <pod-name>"
+    tags: [pods, delete]
+
+  - description: "Scale a deployment"
+    command: "kubectl scale deployment <name> --replicas=<count>"
+    tags: [deployments, scale]
+
+  - description: "Restart a deployment (rolling restart)"
+    command: "kubectl rollout restart deployment <name>"
+    tags: [deployments, restart]
+
+  - description: "Check rollout status"
+    command: "kubectl rollout status deployment <name>"
+    tags: [deployments]
+
+  - description: "Port forward to a pod"
+    command: "kubectl port-forward <pod-name> <local-port>:<pod-port>"
+    tags: [pods, networking]
+
+  - description: "Get current context"
+    command: "kubectl config current-context"
+    tags: [config, context]
+
+  - description: "List all contexts"
+    command: "kubectl config get-contexts"
+    tags: [config, context]
+
+  - description: "Switch context"
+    command: "kubectl config use-context <context-name>"
+    tags: [config, context]
+
+  - description: "Set default namespace for context"
+    command: "kubectl config set-context --current --namespace=<namespace>"
+    tags: [config, namespace]
+
+  - description: "Apply a manifest file"
+    command: "kubectl apply -f <file.yaml>"
+    tags: [apply, manifest]
+
+  - description: "Delete resources from manifest"
+    command: "kubectl delete -f <file.yaml>"
+    tags: [delete, manifest]
+
+  - description: "Get resource as YAML"
+    command: "kubectl get <resource> <name> -o yaml"
+    tags: [export]
+
+  - description: "Get all resources in namespace"
+    command: "kubectl get all"
+    tags: [list]
+
+  - description: "Top pods by CPU/memory"
+    command: "kubectl top pods"
+    tags: [monitoring, resources]
+
+  - description: "Top nodes by CPU/memory"
+    command: "kubectl top nodes"
+    tags: [monitoring, resources, nodes]

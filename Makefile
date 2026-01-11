@@ -5,4 +5,4 @@ install-local:
 	poetry build && pipx install dist/fastbrn-*.whl
 
 install-local-my:
-    poetry build && pipx install dist/fastbrn-*.whl --force --python /opt/homebrew/opt/python@3.13/bin/python3.13
+	poetry build && pipx install dist/fastbrn-*.whl --force --python /opt/homebrew/opt/python@3.13/bin/python3.13
